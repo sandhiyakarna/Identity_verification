@@ -1,0 +1,96 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap");
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-green: #16a34a;
+  --color-red: #dc2626;
+  --color-amber: #d97706;
+  --color-surface-900: #0f172a;
+  --color-surface-800: #1e293b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  background-color: #0f172a;
+  color: #f1f5f9;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #1e293b; }
+::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+/* ── Camera canvas overlay ── */
+.camera-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* ── Status flash ── */
+@keyframes status-flash {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+.status-flash {
+  animation: status-flash 0.8s ease-in-out 3;
+}
+
+/* ── Scan line effect ── */
+@keyframes scan {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(100%); }
+}
+.scan-effect::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(to right, transparent, rgba(34, 197, 94, 0.6), transparent);
+  animation: scan 2s linear infinite;
+}
+
+/* ── Corner brackets (targeting reticle) ── */
+.reticle {
+  position: absolute;
+  inset: 10%;
+  pointer-events: none;
+}
+.reticle::before, .reticle::after,
+.reticle-inner::before, .reticle-inner::after {
+  content: "";
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-color: rgba(34, 197, 94, 0.8);
+  border-style: solid;
+}
+.reticle::before { top: 0; left: 0; border-width: 2px 0 0 2px; }
+.reticle::after { top: 0; right: 0; border-width: 2px 2px 0 0; }
+.reticle-inner::before { bottom: 0; left: 0; border-width: 0 0 2px 2px; }
+.reticle-inner::after { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
+
+/* ── LED indicator ── */
+.led {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.led-green { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+.led-red { background: #ef4444; box-shadow: 0 0 6px #ef4444; }
+.led-amber { background: #f59e0b; box-shadow: 0 0 6px #f59e0b; }
+.led-gray { background: #475569; }

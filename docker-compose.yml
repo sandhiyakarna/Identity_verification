@@ -1,0 +1,97 @@
+services:
+
+  postgres:
+    image: pgvector/pgvector:pg15
+    container_name: verivote_postgres
+    environment:
+      POSTGRES_USER: verivote
+      POSTGRES_PASSWORD: verivote_secret
+      POSTGRES_DB: verivote
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U verivote"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mongo:
+    image: mongo:6
+    container_name: verivote_mongo
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: verivote
+      MONGO_INITDB_ROOT_PASSWORD: verivote_secret
+      MONGO_INITDB_DATABASE: verivote_telemetry
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: verivote_redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.cpu
+    container_name: verivote_backend
+    environment:
+      DATABASE_URL: postgresql+asyncpg://verivote:verivote_secret@postgres:5432/verivote
+      MONGODB_URL: mongodb://verivote:verivote_secret@mongo:27017/verivote_telemetry?authSource=admin
+      REDIS_URL: redis://redis:6379
+      SECRET_KEY: change-me-in-production-use-256-bit-random-key
+      JWT_ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: 480
+      ENVIRONMENT: development
+      LOG_LEVEL: INFO
+      LIVENESS_THRESHOLD: "50"
+      FACE_MATCH_THRESHOLD: "0.65"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - model_cache:/app/app/models
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload --workers 1
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: verivote_frontend
+    environment:
+      REACT_APP_API_URL: http://localhost:8000
+      REACT_APP_WS_URL: ws://localhost:8000/ws
+      REACT_APP_ENV: development
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend/src:/app/src
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  mongo_data:
+  model_cache:
